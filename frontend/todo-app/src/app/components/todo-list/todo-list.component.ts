@@ -74,7 +74,7 @@ export class TodoListComponent {
 
   constructor() {
     // Load statistics on init
-    //this.loadStatistics();
+    this.loadStatistics();
     
     // Effect to log changes
     effect(() => {
@@ -82,19 +82,19 @@ export class TodoListComponent {
     });
   }
 
-  // loadStatistics(): void {
-  //   this.todoService.getStatistics().subscribe({
-  //     next: (stats) => this.statistics.set(stats),
-  //     error: (err) => console.error('Failed to load statistics:', err)
-  //   });
-  // }
+  loadStatistics(): void {
+    this.todoService.getStatistics().subscribe({
+      next: (stats) => this.statistics.set(stats),
+      error: (err) => console.error('Failed to load statistics:', err)
+    });
+  }
 
   toggleComplete(id: number): void {
     this.selectedTodoId.set(id);
     this.todoService.toggleComplete(id).subscribe({
       next: () => {
         this.selectedTodoId.set(null);
-        //this.loadStatistics();
+        this.loadStatistics();
       },
       error: (err) => {
         console.error('Error toggling todo:', err);
@@ -109,7 +109,7 @@ export class TodoListComponent {
       this.todoService.deleteTodo(id).subscribe({
         next: () => {
           this.selectedTodoId.set(null);
-          //this.loadStatistics();
+          this.loadStatistics();
         },
         error: (err) => {
           console.error('Error deleting todo:', err);
@@ -162,7 +162,7 @@ export class TodoListComponent {
 
   refresh(): void {
     this.todoService.refresh();
-    //this.loadStatistics();
+    this.loadStatistics();
   }
 
   clearError(): void {

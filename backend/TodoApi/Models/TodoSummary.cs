@@ -4,4 +4,5 @@ public readonly record struct TodoSummary(
     int Id,
     string Title,
     bool IsCompleted,
-    PriorityLevel Priority);
+    PriorityLevel Priority,
+    DateTime? DueDate);

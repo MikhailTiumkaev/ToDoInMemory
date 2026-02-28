@@ -26,7 +26,7 @@ export interface CreateTodo {
   description?: string;
   dueDate?: Date;
   priority: PriorityLevel;
-  //tags?: Set<string>;
+  tags?: Set<string>;
   estimatedHours?: number;
 }
 

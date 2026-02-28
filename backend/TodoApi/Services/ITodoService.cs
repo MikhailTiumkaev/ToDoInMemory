@@ -11,5 +11,7 @@ public interface ITodoService
     Task<bool> DeleteTodoAsync(int id, CancellationToken cancellationToken = default);
     Task<TodoItem?> ToggleCompleteAsync(int id, CancellationToken cancellationToken = default);
     Task<IEnumerable<TodoItem>> GetTodosByPriorityAsync(PriorityLevel priority, CancellationToken cancellationToken = default);
+    Task<IEnumerable<TodoItem>> SearchTodosAsync(string searchTerm, CancellationToken cancellationToken = default);
+    Task<TodoStatistics> GetStatisticsAsync(CancellationToken cancellationToken = default);
     Task<IEnumerable<TodoSummary>> GetTodoSummariesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,13 +1,15 @@
-using TodoApi.Models;
-using TodoApi.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.RateLimiting;
+using TodoApi.Models;
+using TodoApi.Services;
 
 namespace TodoApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[EnableRateLimiting("fixed")]
 public class TodoController : ControllerBase
 {
     private readonly ITodoService _todoService;
@@ -38,7 +40,25 @@ public class TodoController : ControllerBase
         return TypedResults.Ok(summaries);
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("statistics")]
+    [ProducesResponseType<TodoStatistics>(StatusCodes.Status200OK)]
+    [EndpointSummary("Get todo statistics")]
+    public async Task<Ok<TodoStatistics>> GetStatistics(CancellationToken cancellationToken)
+    {
+        var stats = await _todoService.GetStatisticsAsync(cancellationToken);
+        return TypedResults.Ok(stats);
+    }
+
+    [HttpGet("search")]
+    [ProducesResponseType<IEnumerable<TodoItem>>(StatusCodes.Status200OK)]
+    [EndpointSummary("Search todos")]
+    public async Task<Ok<IEnumerable<TodoItem>>> SearchTodos([FromQuery] string q, CancellationToken cancellationToken)
+    {
+        var todos = await _todoService.SearchTodosAsync(q, cancellationToken);
+        return TypedResults.Ok(todos);
+    }
+
+    [HttpGet("{id}", Name = "GetTodo")]
     [ProducesResponseType<TodoItem>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<Results<Ok<TodoItem>, NotFound<string>>> GetTodo(int id, CancellationToken cancellationToken)
@@ -65,20 +85,14 @@ public class TodoController : ControllerBase
         CreateTodoDto todoDto, 
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(todoDto.Title))
-        {
-            return TypedResults.BadRequest("Title is required");
-        }
-
         try
         {
             var todo = await _todoService.CreateTodoAsync(todoDto, cancellationToken);
             
-            return TypedResults.CreatedAtRoute(todo);
-            // return TypedResults.CreatedAtRoute(
-            //     todo, 
-            //     nameof(GetTodo), 
-            //     new { id = todo.Id });
+            return TypedResults.CreatedAtRoute(
+                todo, 
+                nameof(GetTodo), 
+                new { id = todo.Id });
         }
         catch (ArgumentException ex)
         {
@@ -95,16 +109,18 @@ public class TodoController : ControllerBase
         UpdateTodoDto todoDto, 
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(todoDto.Title))
+        try
         {
-            return TypedResults.BadRequest("Title is required");
+            var todo = await _todoService.UpdateTodoAsync(id, todoDto, cancellationToken);
+            
+            return todo is not null 
+                ? TypedResults.Ok(todo) 
+                : TypedResults.NotFound($"Todo with id {id} not found");
         }
-
-        var todo = await _todoService.UpdateTodoAsync(id, todoDto, cancellationToken);
-        
-        return todo is not null 
-            ? TypedResults.Ok(todo) 
-            : TypedResults.NotFound($"Todo with id {id} not found");
+        catch (ArgumentException ex)
+        {
+            return TypedResults.BadRequest(ex.Message);
+        }
     }
 
     [HttpPatch("{id}/toggle")]

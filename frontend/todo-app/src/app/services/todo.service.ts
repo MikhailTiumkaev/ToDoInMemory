@@ -49,7 +49,7 @@ export class TodoService {
     
     return this.todos().filter(t => 
       t.title.toLowerCase().includes(term) ||
-      t.description.toLowerCase().includes(term) ||
+      t.description?.toLowerCase().includes(term) ||
       Array.from(t.tags).some(tag => tag.toLowerCase().includes(term))
     );
   });

@@ -41,7 +41,7 @@ export class TodoFormComponent {
       priority: [PriorityLevel.Medium, Validators.required],
       dueDate: [''],
       estimatedHours: ['', [Validators.min(0), Validators.max(168)]],
-      tags: [[]]
+      tags: Set<string>
     });
 
     // Custom validator for due date
@@ -106,7 +106,7 @@ export class TodoFormComponent {
       description: formValue.description,
       priority: formValue.priority,
       dueDate: formValue.dueDate ? new Date(formValue.dueDate) : undefined,
-      tags: new Set(formValue.tags),
+      tags: formValue.tags,
       estimatedHours: formValue.estimatedHours ? Number(formValue.estimatedHours) : undefined
     };
 
