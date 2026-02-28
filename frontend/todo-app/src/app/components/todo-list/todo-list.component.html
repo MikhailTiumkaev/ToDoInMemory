@@ -1,0 +1,205 @@
+<div class="todo-container">
+  <!-- Header with Statistics -->
+  <header class="app-header">
+    <div class="header-content">
+      <h1>
+        <span class="header-icon">📋</span>
+        TaskFlow
+      </h1>
+      <button class="btn-refresh" (click)="refresh()" [disabled]="loading()">
+        ⟳ Refresh
+      </button>
+    </div>
+    
+    @if (statistics(); as stats) {
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value">{{ stats.totalCount }}</div>
+          <div class="stat-label">Total Tasks</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">{{ stats.completedCount }}</div>
+          <div class="stat-label">Completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">{{ stats.pendingCount }}</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card overdue">
+          <div class="stat-value">{{ stats.overdueCount }}</div>
+          <div class="stat-label">Overdue</div>
+        </div>
+        <div class="stat-card critical">
+          <div class="stat-value">{{ stats.criticalCount }}</div>
+          <div class="stat-label">Critical</div>
+        </div>
+      </div>
+      
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="getProgressPercentage()"></div>
+        <span class="progress-text">{{ stats.completionRate.toFixed(1) }}% Complete</span>
+      </div>
+    }
+  </header>
+
+  <!-- Create Todo Form -->
+  <app-todo-form (todoCreated)="refresh()"></app-todo-form>
+
+  <!-- Search and Filters -->
+  <div class="filters-panel">
+    <div class="search-box">
+      <input 
+        #searchInput
+        type="text" 
+        placeholder="Search todos..." 
+        (input)="onSearch($event)"
+        class="search-input"
+        appAutoFocus
+      >
+      @if (todoService.searchTerm()) {
+        <button class="clear-search" (click)="clearSearch()">✕</button>
+      }
+    </div>
+    
+    <div class="filter-tabs">
+      <button 
+        class="filter-tab"
+        [class.active]="!filterPriority()"
+        (click)="setFilterPriority()">
+        All
+      </button>
+      @for (priority of [PriorityLevel.Low, PriorityLevel.Medium, PriorityLevel.High, PriorityLevel.Critical]; track priority) {
+        <button 
+          class="filter-tab"
+          [class.active]="filterPriority() === priority"
+          (click)="setFilterPriority(priority)">
+          {{ priorityLabels[priority] }}
+          @if (todosByPriority().get(priority)?.length) {
+            <span class="badge">{{ todosByPriority().get(priority)?.length }}</span>
+          }
+        </button>
+      }
+    </div>
+    
+    <div class="filter-controls">
+      <div class="sort-selector">
+        <label>Sort by:</label>
+        <select [value]="sortBy()" (change)="setSortBy($any($event.target).value)">
+          <option value="priority">Priority</option>
+          <option value="dueDate">Due Date</option>
+          <option value="created">Created Date</option>
+        </select>
+      </div>
+      
+      <label class="checkbox-label">
+        <input 
+          type="checkbox" 
+          [checked]="showCompleted()"
+          (change)="toggleShowCompleted()">
+        Show Completed
+      </label>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading tasks...</p>
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (error(); as errorMessage) {
+    <div class="error-state">
+      <span class="error-icon">⚠️</span>
+      <span>{{ errorMessage }}</span>
+      <button class="btn-dismiss" (click)="clearError()">Dismiss</button>
+    </div>
+  }
+
+  <!-- Todo Grid -->
+  @if (!loading()) {
+    <div class="todo-grid">
+      @for (todo of displayedTodos(); track todo.id) {
+        <div 
+          class="todo-card" 
+          [class.completed]="todo.isCompleted"
+          [class.selected]="isSelected(todo.id)"
+          [class.overdue]="todo.isOverdue"
+          [appPriorityClass]="todo.priority">
+          
+          <div class="todo-header">
+            <h3>{{ todo.title }}</h3>
+            <span class="priority-badge" [ngClass]="getPriorityClass(todo.priority)">
+              {{ priorityLabels[todo.priority] }}
+            </span>
+          </div>
+          
+          @if (todo.description) {
+            <p class="description">{{ todo.description }}</p>
+          }
+          
+          <div class="todo-meta">
+            <div class="meta-row">
+              <span class="meta-icon">📅</span>
+              <span class="meta-text">Created: {{ todo.createdAt | date:'medium' }}</span>
+            </div>
+            
+            @if (todo.dueDate) {
+              <div class="meta-row" [class.overdue]="todo.isOverdue">
+                <span class="meta-icon">⏰</span>
+                <span class="meta-text">
+                  {{ todo.dueDate | date:'fullDate' }}
+                  <span class="time-status">{{ todo.timeStatus }}</span>
+                </span>
+              </div>
+            }
+            
+            @if (todo.estimatedHours) {
+              <div class="meta-row">
+                <span class="meta-icon">⏱️</span>
+                <span class="meta-text">{{ todo.estimatedHours }}h estimated</span>
+              </div>
+            }
+            
+            @if (todo.tags.size > 0) {
+              <div class="tags">
+                @for (tag of todo.tags; track tag) {
+                  <span class="tag">#{{ tag }}</span>
+                }
+              </div>
+            }
+          </div>
+          
+          <div class="todo-actions">
+            <button 
+              class="btn-toggle"
+              [class.completed]="todo.isCompleted"
+              (click)="toggleComplete(todo.id)"
+              [disabled]="isSelected(todo.id)">
+              @if (isSelected(todo.id)) {
+                <span class="spinner-small"></span>
+              } @else {
+                {{ todo.isCompleted ? '✓ Completed' : '○ Mark Complete' }}
+              }
+            </button>
+            
+            <button 
+              class="btn-delete" 
+              (click)="deleteTodo(todo.id)"
+              [disabled]="isSelected(todo.id)">
+              🗑️ Delete
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-state">
+          <div class="empty-icon">✨</div>
+          <h3>No tasks found</h3>
+          <p>Create your first task above to get started!</p>
+        </div>
+      }
+    </div>
+  }
+</div>

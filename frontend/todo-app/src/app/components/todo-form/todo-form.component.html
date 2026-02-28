@@ -1,0 +1,166 @@
+<div class="todo-form-container">
+  <div class="form-header" (click)="toggleExpand()">
+    <h2>
+      <span class="header-icon">{{ isExpanded() ? '▼' : '▶' }}</span>
+      Create New Task
+    </h2>
+    @if (!isExpanded()) {
+      <span class="quick-hint">Click to expand</span>
+    }
+  </div>
+
+  @if (isExpanded()) {
+    <form [formGroup]="todoForm" (ngSubmit)="onSubmit()" class="todo-form">
+      <div class="form-group">
+        <label for="title">
+          Title *
+          @if (titleControl?.touched && titleControl?.errors) {
+            <span class="error-hint">
+              ({{ titleControl?.errors | json }})
+            </span>
+          }
+        </label>
+        <input 
+          id="title"
+          type="text" 
+          formControlName="title" 
+          placeholder="What needs to be done?"
+          class="form-control"
+          [class.invalid]="titleControl?.invalid && titleControl?.touched"
+          appAutoFocus
+        >
+        @if (titleControl?.invalid && titleControl?.touched) {
+          <div class="error-messages">
+            @if (titleControl?.errors?.['required']) {
+              <span>Title is required</span>
+            }
+            @if (titleControl?.errors?.['minlength']) {
+              <span>Minimum 3 characters required</span>
+            }
+            @if (titleControl?.errors?.['maxlength']) {
+              <span>Maximum 200 characters</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea 
+          id="description"
+          formControlName="description" 
+          placeholder="Add more details (optional)"
+          class="form-control"
+          rows="3"
+        ></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="priority">Priority</label>
+          <div class="priority-selector">
+            @for (priority of priorities; track priority.value) {
+              <button 
+                type="button"
+                class="priority-option"
+                [class.selected]="todoForm.get('priority')?.value === priority.value"
+                [style.--priority-color]="priority.color"
+                (click)="todoForm.patchValue({ priority: priority.value })">
+                {{ priority.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dueDate">Due Date</label>
+          <input 
+            id="dueDate"
+            type="datetime-local" 
+            formControlName="dueDate"
+            class="form-control"
+            [class.invalid]="dueDateControl?.errors?.['pastDate'] && dueDateControl?.touched"
+          >
+          @if (dueDateControl?.errors?.['pastDate'] && dueDateControl?.touched) {
+            <div class="error-messages">
+              <span>Due date cannot be in the past</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="estimatedHours">Estimated Hours (optional)</label>
+          <input 
+            id="estimatedHours"
+            type="number" 
+            formControlName="estimatedHours"
+            placeholder="e.g., 4"
+            class="form-control"
+            min="0"
+            max="168"
+          >
+        </div>
+
+        <div class="form-group">
+          <label>Tags</label>
+          <div class="tag-input-container">
+            <input 
+              type="text"
+              [value]="tagInput()"
+              (input)="tagInput.set($any($event.target).value)"
+              (keyup.enter)="addTag()"
+              placeholder="Add tags..."
+              class="tag-input"
+              [disabled]="tags().length >= 10"
+            >
+            <button 
+              type="button" 
+              class="btn-add-tag"
+              (click)="addTag()"
+              [disabled]="!tagInput().trim() || tags().length >= 10">
+              Add
+            </button>
+          </div>
+          
+          @if (tags().length > 0) {
+            <div class="tags-list">
+              @for (tag of tags(); track tag) {
+                <span class="tag-item">
+                  #{{ tag }}
+                  <button type="button" class="remove-tag" (click)="removeTag(tag)">✕</button>
+                </span>
+              }
+            </div>
+          }
+          
+          @if (tags().length >= 10) {
+            <div class="tag-limit">Maximum 10 tags reached</div>
+          }
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button 
+          type="submit" 
+          [disabled]="todoForm.invalid || submitting()" 
+          class="btn-submit">
+          @if (submitting()) {
+            <span class="spinner-small"></span>
+            Creating...
+          } @else {
+            ✨ Create Task
+          }
+        </button>
+        
+        <button 
+          type="button" 
+          class="btn-reset"
+          (click)="resetForm()">
+          Reset
+        </button>
+      </div>
+    </form>
+  }
+</div>
